@@ -8,6 +8,7 @@ Uses [Questie](https://github.com/Questie/Questie)'s QuestieDB when installed.
 - Item buttons show usable quest items, with count and cooldown.
 - Pin up to 5 quests with **+**, and unpin with **x**.
 - **Quest Only Tab** checkbox: Tab cycles only your quest mobs. The **Next target >** button does the same.
+- **RXP Steps** checkbox: quests in RestedXP's current steps show automatically, like pins.
 
 ## Install
 
@@ -21,6 +22,7 @@ Copy this folder to `World of Warcraft/_forever_/Interface/AddOns/QuestQuarry`.
 /qq del <name or item>    remove a manual entry
 /qq clear                 clear manual entries
 /qq pin | unpin           pin selected quest / clear all pins
+/qq rxp                   toggle RestedXP step quests (default off)
 /qq follow                always show the selected quest (default on)
 /qq auto                  toggle quest-based targets
 /qq mark                  toggle skull marking

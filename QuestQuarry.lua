@@ -36,6 +36,18 @@ local function Browsing()
   end
 end
 
+local function RXPQuests()
+  local ids = {}
+  if not (DB.rxp and RXPFrame and RXPFrame.activeSteps) then return ids end
+  for _, step in ipairs(RXPFrame.activeSteps) do
+    for _, el in ipairs(step.elements or {}) do
+      local id = tonumber(el.questId)
+      if id and not tContains(ids, id) and C_QuestLog.GetLogIndexForQuestID(id) then ids[#ids + 1] = id end
+    end
+  end
+  return ids
+end
+
 local function Pin(id)
   if not id or tContains(Pins, id) then return end
   if #Pins >= MAX_PINS then print("QuestQuarry: all " .. MAX_PINS .. " slots full, unpin one first"); return end
@@ -124,7 +136,8 @@ local function Gather()
 
   local quests, sel = {}, SelectedQuest()
   for _, id in ipairs(Pins) do if C_QuestLog.GetLogIndexForQuestID(id) then quests[#quests + 1] = id end end
-  if sel and not tContains(Pins, sel) and (DB.follow or Browsing()) then quests[#quests + 1] = sel end
+  for _, id in ipairs(RXPQuests()) do if not tContains(quests, id) then quests[#quests + 1] = id end end
+  if sel and not tContains(quests, sel) and (DB.follow or Browsing()) then quests[#quests + 1] = sel end
   for _, qid in ipairs(quests) do
     local s = NewSection(seen, C_QuestLog.GetTitleForQuestID(qid) or ("Quest " .. qid), qid)
     GatherQuest(s, qid)
@@ -264,6 +277,14 @@ tabBox:SetScript("OnClick", function(s)
   ApplyTab()
 end)
 
+local rxpBox = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+rxpBox:SetSize(20, 20)
+rxpBox:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 2, -4)
+rxpBox.label = rxpBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+rxpBox.label:SetPoint("LEFT", rxpBox, "RIGHT", 1, 0)
+rxpBox.label:SetText("RXP Steps")
+rxpBox:SetScript("OnClick", function(s) DB.rxp = s:GetChecked() and true or false; Build() end)
+
 local function RefreshItems()
   for _, b in ipairs(iBtns) do
     if b:IsShown() then
@@ -322,6 +343,8 @@ function Build()
   end
   nextBtn:SetShown(ci > 0)
   tabBox:SetChecked(DB.tab)
+  rxpBox:SetChecked(DB.rxp)
+  rxpBox:SetShown(RXPFrame ~= nil)
 
   for i = hi + 1, #headers do headers[i]:Hide() end
   for i = ti + 1, #tBtns do tBtns[i]:Hide() end
@@ -374,10 +397,10 @@ f:SetScript("OnEvent", function(_, e, arg)
       "QUEST_WATCH_LIST_CHANGED", "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "PLAYER_REGEN_ENABLED" }) do
       pcall(f.RegisterEvent, f, ev)
     end
-    local lastBrowse
+    local lastBrowse, lastRxp
     C_Timer.NewTicker(0.25, function()
-      local br = Browsing()
-      if PollSelection() or br ~= lastBrowse then lastBrowse = br; Queue() end
+      local br, rx = Browsing(), table.concat(RXPQuests(), ",")
+      if PollSelection() or br ~= lastBrowse or rx ~= lastRxp then lastBrowse, lastRxp = br, rx; Queue() end
     end)
   elseif e == "QUEST_REMOVED" then
     tDeleteItem(Pins, arg); Queue()
@@ -419,9 +442,11 @@ SlashCmdList.QUESTQUARRY = function(msg)
     DB.follow = not DB.follow; print("QuestQuarry always show selected quest (off = only while quest log/map is open):", DB.follow)
   elseif cmd == "mark" then
     DB.mark = not DB.mark; print("QuestQuarry skull marking:", DB.mark)
+  elseif cmd == "rxp" then
+    DB.rxp = not DB.rxp; print("QuestQuarry RestedXP step quests:", DB.rxp)
   else
     print("|cff33ff99QuestQuarry|r /qq add [Name, Name...] (no name = current target) | item <link or id> | del <name/item> | clear")
-    print("  /qq pin (pin selected quest, up to " .. MAX_PINS .. ") | unpin (clear all pins) | follow | auto | mark")
+    print("  /qq pin (pin selected quest, up to " .. MAX_PINS .. ") | unpin (clear all pins) | rxp | follow | auto | mark")
     print("Manual targets: " .. table.concat(DB.targets, ", ") .. "  items: " .. table.concat(DB.items, ", "))
     print("QuestieDB: " .. (QDB and "found" or "not found (kill objectives only)"))
   end

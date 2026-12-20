@@ -9,6 +9,7 @@ local GetItemSpell = C_Item.GetItemSpell
 local GetItemCooldown = C_Container.GetItemCooldown
 
 local Build
+local RXP = C_AddOns.IsAddOnLoaded("RXPGuides") and RXPFrame
 
 local current, rawSel, rawSuper
 local function PollSelection()
@@ -38,8 +39,8 @@ end
 
 local function RXPQuests()
   local ids = {}
-  if not (DB.rxp and RXPFrame and RXPFrame.activeSteps) then return ids end
-  for _, step in ipairs(RXPFrame.activeSteps) do
+  if not (DB.rxp and RXP and RXP.activeSteps) then return ids end
+  for _, step in ipairs(RXP.activeSteps) do
     for _, el in ipairs(step.elements or {}) do
       local id = tonumber(el.questId)
       if id and not tContains(ids, id) and C_QuestLog.GetLogIndexForQuestID(id) then ids[#ids + 1] = id end
@@ -277,13 +278,21 @@ tabBox:SetScript("OnClick", function(s)
   ApplyTab()
 end)
 
-local rxpBox = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
-rxpBox:SetSize(20, 20)
-rxpBox:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 2, -4)
-rxpBox.label = rxpBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-rxpBox.label:SetPoint("LEFT", rxpBox, "RIGHT", 1, 0)
-rxpBox.label:SetText("RXP Steps")
-rxpBox:SetScript("OnClick", function(s) DB.rxp = s:GetChecked() and true or false; Build() end)
+local rxpBox
+if RXP and RXP.GuideName then
+  rxpBox = CreateFrame("CheckButton", nil, RXP.GuideName, "UICheckButtonTemplate")
+  rxpBox:SetSize(16, 16)
+  rxpBox:SetPoint("TOPRIGHT", -3, -3)
+  rxpBox:SetFrameLevel(RXP.GuideName:GetFrameLevel() + 2)
+  rxpBox:SetScript("OnClick", function(s) DB.rxp = s:GetChecked() and true or false; Build() end)
+  rxpBox:SetScript("OnEnter", function(s)
+    GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Sync With QuestQuarry")
+    GameTooltip:AddLine("Show the quests in these steps in QuestQuarry.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  rxpBox:SetScript("OnLeave", GameTooltip_Hide)
+end
 
 local function RefreshItems()
   for _, b in ipairs(iBtns) do
@@ -343,8 +352,7 @@ function Build()
   end
   nextBtn:SetShown(ci > 0)
   tabBox:SetChecked(DB.tab)
-  rxpBox:SetChecked(DB.rxp)
-  rxpBox:SetShown(RXPFrame ~= nil)
+  if rxpBox then rxpBox:SetChecked(DB.rxp) end
 
   for i = hi + 1, #headers do headers[i]:Hide() end
   for i = ti + 1, #tBtns do tBtns[i]:Hide() end

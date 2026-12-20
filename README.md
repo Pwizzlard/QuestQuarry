@@ -8,7 +8,7 @@ Uses [Questie](https://github.com/Questie/Questie)'s QuestieDB when installed.
 - Item buttons show usable quest items, with count and cooldown.
 - Pin up to 5 quests with **+**, and unpin with **x**.
 - **Quest Only Tab** checkbox: Tab cycles only your quest mobs. The **Next target >** button does the same.
-- **RXP Steps** checkbox: quests in RestedXP's current steps show automatically, like pins.
+- **RestedXP sync**: tick the small box in the top right of the RestedXP guide window's header and the quests in its current steps show automatically, like pins.
 
 ## Install
 
